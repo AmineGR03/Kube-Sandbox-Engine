@@ -31,8 +31,8 @@ The project is under construction. The steps above describe the finished engine.
 | Demo application | Available |
 | Kubernetes cluster and ingress, built with Terraform | Available |
 | Sandbox packaged as a Helm chart, deployed by hand | Available |
-| Jenkins pipeline triggered by pull requests | Planned |
-| Kubernetes operator in Java: creation, self-repair, sleep, expiry | Planned |
+| Jenkins pipeline triggered by pull requests, with cleanup when they close | Available |
+| Kubernetes operator in Java: self-repair, sleep, time limit | Planned |
 | Monitoring and dashboard | Planned |
 
 ## Layout
@@ -40,8 +40,10 @@ The project is under construction. The steps above describe the finished engine.
 ```
 demo-app/         Clinic booking app used to demonstrate sandboxes (Java 21, Spring Boot, PostgreSQL)
 infra/cluster/    Terraform: 3-node Kubernetes cluster (kind)
-infra/platform/   Terraform: what runs on the cluster (Traefik ingress controller)
+infra/platform/   Terraform: what runs on the cluster (Traefik, image registry, Jenkins)
 charts/sandbox/   Helm chart: one complete sandbox
+Jenkinsfile       Pipeline that runs for each pull request
+ci/               Build pods and scripts used by the pipeline
 scripts/          Create or delete everything
 ```
 
@@ -73,7 +75,53 @@ Delete the cluster and everything in it:
 .\scripts\down.ps1
 ```
 
-## Deploy a sandbox
+## The pipeline
+
+```mermaid
+flowchart LR
+    PR[Pull request] --> Test --> Image[Build image] --> Scan --> Deploy[Deploy sandbox] --> URL[Comment with URL]
+    Image -. push .-> Registry[(Registry)]
+    Registry -. pull .-> Deploy
+    Closed[Pull request closed] --> Cleanup[Delete sandbox]
+```
+
+| Stage | What happens |
+|---|---|
+| Test | Runs the application tests against a PostgreSQL container in the same pod |
+| Build image | BuildKit builds the image and pushes it to the registry inside the cluster |
+| Scan image | Trivy reports serious vulnerabilities, and blocks critical ones that have a fix |
+| Deploy sandbox | Helm creates or updates the sandbox, then checks that its URL serves the new commit |
+
+Jenkins is at <http://jenkins.localhost>, user `admin`. This prints the generated password:
+
+```powershell
+kubectl -n jenkins get secret jenkins -o go-template='{{index .data `jenkins-admin-password` | base64decode}}'
+```
+
+Jenkins runs on your machine, where GitHub cannot call it, so it checks for new pull requests
+every 15 minutes. **Scan Repository Now** in the "Pull requests" job checks at once. A separate job
+deletes the sandboxes of closed pull requests every 10 minutes.
+
+### Connect a GitHub token (optional)
+
+With a token, Jenkins checks every 2 minutes, shows the build result on the pull request, and
+comments with the sandbox address. Create a fine-grained token for this repository only, with
+read access to Contents, and read and write access to Pull requests and Commit statuses. Store it
+in the cluster, not in a file:
+
+```powershell
+$token = Read-Host "GitHub token"
+kubectl -n jenkins create secret generic github-token --from-literal=username=x-access-token --from-literal=password=$token
+kubectl -n jenkins label secret github-token jenkins.io/credentials-type=usernamePassword
+```
+
+Then turn it on:
+
+```powershell
+terraform -chdir=infra/platform apply -var github_token_enabled=true
+```
+
+## Deploy a sandbox by hand
 
 Point `kubectl` and `helm` at the project's cluster:
 
@@ -124,6 +172,21 @@ kubectl delete namespace sandbox-pr-1
 
 ## Design decisions
 
+**Images are built without Docker or privileged pods.** Mounting the Docker socket, or running
+Docker in a privileged pod, would let a build take over the node. Rootless BuildKit does neither.
+
+**Building and deploying use separate pods.** The pod that runs the pull request's code has no
+Kubernetes credentials. The one that deploys never runs that code.
+
+**The deployer is limited twice.** RBAC gives it rights only inside sandboxes. RBAC cannot match
+namespaces by prefix, so an admission policy refuses any change outside `sandbox-pr-*`.
+
+**Pull requests from forks are ignored.** They would run a stranger's code in a pipeline that can
+deploy.
+
+**A deployment succeeds only when a visitor sees the new commit.** For a few seconds after an
+update, the old version can still answer.
+
 **One namespace per sandbox.** Limits, network rules and security level all apply to a namespace,
 and deleting it removes everything at once.
 
@@ -155,4 +218,7 @@ reach a production database by accident.
 ## Known limits
 
 - The cluster runs on one machine, with plain HTTP bound to `127.0.0.1`.
+- Anyone who can push a branch to the repository can change the pipeline, including its deploy step.
+- The registry has no login (only pipeline pods and cluster nodes can reach it), and old images are
+  not deleted.
 - Terraform state is local. A team would need a shared, locked backend.

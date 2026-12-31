@@ -1,0 +1,6 @@
+# Read by containerd on every node. Pods push to the registry by its service name; nodes cannot
+# resolve that name, so containerd pulls the same image through the registry's node port.
+server = "http://127.0.0.1:30500"
+
+[host."http://127.0.0.1:30500"]
+  capabilities = ["pull", "resolve"]

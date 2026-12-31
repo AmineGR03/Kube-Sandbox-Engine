@@ -1,0 +1,12 @@
+# The only pipeline pod that can create sandboxes. It never compiles or runs the application.
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: sandbox-deployer
+  containers:
+    - name: tools
+      image: alpine/k8s:1.37.4
+      command: [sleep, infinity]
+      resources:
+        requests: {cpu: 50m, memory: 64Mi}
+        limits: {memory: 256Mi}

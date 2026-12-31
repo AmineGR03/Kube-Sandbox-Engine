@@ -1,0 +1,25 @@
+controller:
+  resources:
+    requests: {cpu: 200m, memory: 1Gi}
+    limits: {memory: 2Gi}
+  javaOpts: -XX:MaxRAMPercentage=60
+  # Pinned to versions that support this Jenkins release.
+  additionalPlugins:
+    - github-branch-source:1989.v8b_98b_d4859b_7
+    - job-dsl:3775.vcb_e6f48888f3
+    - junit:1458.1460.vd53b_087eeb_2c
+    - kubernetes-credentials-provider:1.324.v5271cd145cb_1
+    - pipeline-graph-view:1053.v9df19e6ceed2
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+
+agent:
+  namespace: jenkins-agents
+  containerCap: 3          # pods building at the same time
+
+persistence:
+  size: 4Gi
+
+rbac:
+  readSecrets: true        # finds the GitHub token stored as a Kubernetes secret

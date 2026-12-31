@@ -1,3 +1,8 @@
+locals {
+  # Tells the nodes how to pull from the registry that runs inside the cluster.
+  registry_hosts = abspath("${path.module}/registry-hosts")
+}
+
 resource "kind_cluster" "this" {
   name           = var.cluster_name
   node_image     = var.node_image
@@ -20,12 +25,24 @@ resource "kind_cluster" "this" {
         listen_address = "127.0.0.1"
         protocol       = "TCP"
       }
+
+      extra_mounts {
+        host_path      = local.registry_hosts
+        container_path = "/etc/containerd/certs.d"
+        read_only      = true
+      }
     }
 
     dynamic "node" {
       for_each = range(var.worker_count)
       content {
         role = "worker"
+
+        extra_mounts {
+          host_path      = local.registry_hosts
+          container_path = "/etc/containerd/certs.d"
+          read_only      = true
+        }
       }
     }
   }

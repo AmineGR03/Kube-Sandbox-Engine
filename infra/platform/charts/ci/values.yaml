@@ -1,0 +1,7 @@
+registry:
+  image: registry:3.1.5
+  storage: 5Gi
+  nodePort: 30500      # also written in infra/cluster/registry-hosts
+
+agentNamespace: jenkins-agents
+sandboxPrefix: sandbox-pr-

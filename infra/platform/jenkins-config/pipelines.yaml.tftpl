@@ -1,0 +1,66 @@
+jenkins:
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: GITHUB_REPOSITORY
+            value: "${owner}/${repository}"
+          - key: GITHUB_TOKEN_ENABLED
+            value: "${has_token}"
+unclassified:
+  gitHubConfiguration:
+    apiRateLimitChecker: ThrottleOnOver
+jobs:
+  # Only pull requests from branches of this repository. Forks are left out on purpose:
+  # their code would run in a pipeline that can deploy.
+  - script: |
+      multibranchPipelineJob('pull-requests') {
+        displayName('Pull requests')
+        branchSources {
+          branchSource {
+            source {
+              github {
+                id('kube-sandbox')
+                repoOwner('${owner}')
+                repository('${repository}')
+                repositoryUrl('https://github.com/${owner}/${repository}')
+                configuredByUrl(true)
+%{ if has_token ~}
+                credentialsId('github-token')
+%{ endif ~}
+                traits {
+                  gitHubPullRequestDiscovery { strategyId(2) }
+                }
+              }
+            }
+          }
+        }
+        factory {
+          workflowBranchProjectFactory { scriptPath('Jenkinsfile') }
+        }
+        orphanedItemStrategy {
+          discardOldItems { daysToKeep(7) }
+        }
+        triggers {
+          periodicFolderTrigger { interval('${scan_interval}') }
+        }
+      }
+  # Base64 keeps quotes and dollar signs of the script intact through three file formats.
+  - script: |
+      pipelineJob('sandbox-cleanup') {
+        displayName('Sandbox cleanup')
+        description('Deletes the sandboxes of closed pull requests.')
+        // Set here because a schedule inside the script only starts after a first manual run.
+        properties {
+          pipelineTriggers {
+            triggers {
+              cron { spec('H/10 * * * *') }
+            }
+          }
+        }
+        definition {
+          cps {
+            script(new String('${cleanup_script}'.decodeBase64(), 'UTF-8'))
+            sandbox()
+          }
+        }
+      }

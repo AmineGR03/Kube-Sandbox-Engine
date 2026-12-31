@@ -9,6 +9,8 @@ RUN mvn -B -q package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+# Security fixes released after the base image was published.
+RUN apk upgrade --no-cache
 RUN addgroup -g 10001 app && adduser -D -H -u 10001 -G app app
 COPY --from=build /src/target/clinic-booking.jar app.jar
 # Numeric so Kubernetes can verify runAsNonRoot.

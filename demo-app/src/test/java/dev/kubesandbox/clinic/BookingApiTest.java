@@ -19,24 +19,35 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs against a real PostgreSQL: the double-booking rule lives in its unique constraint. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers
 class BookingApiTest {
 
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
+    /**
+     * Starts PostgreSQL in Docker by default. The pipeline has no Docker: it sets
+     * TEST_DATABASE=external and provides a database through DB_URL.
+     */
+    @TestConfiguration
+    static class Database {
+
+        @Bean
+        @ServiceConnection
+        @ConditionalOnProperty(name = "test.database", havingValue = "container", matchIfMissing = true)
+        PostgreSQLContainer postgres() {
+            return new PostgreSQLContainer("postgres:18-alpine");
+        }
+    }
 
     @Autowired
     MockMvc mvc;

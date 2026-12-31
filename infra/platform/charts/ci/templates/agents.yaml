@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.agentNamespace }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: trivy-cache
+  namespace: {{ .Values.agentNamespace }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 3Gi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sandbox-deployer
+  namespace: {{ .Values.agentNamespace }}
+---
+# Cluster-wide, the deployer can only manage namespaces and give itself "sandbox-editor" in them.
+# It cannot read secrets or workloads anywhere else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sandbox-deployer
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, watch, create, patch, delete]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [rolebindings]
+    verbs: [get, create, patch]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles]
+    resourceNames: [sandbox-editor]
+    verbs: [bind]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sandbox-deployer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sandbox-deployer
+subjects:
+  - kind: ServiceAccount
+    name: sandbox-deployer
+    namespace: {{ .Values.agentNamespace }}
+---
+# Exactly what the sandbox chart needs. Granted per sandbox, through a RoleBinding.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sandbox-editor
+rules:
+  - apiGroups: [""]
+    resources: [secrets, services, resourcequotas]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: ["", apps]
+    resources: [pods, pods/log, events, persistentvolumeclaims, replicasets]
+    verbs: [get, list, watch]
+---
+# RBAC cannot say "only namespaces with this prefix", so admission control does.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: sandbox-deployer-scope
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE, DELETE]
+        resources: ["*"]
+  matchConditions:
+    - name: is-the-deployer
+      expression: request.userInfo.username == "system:serviceaccount:{{ .Values.agentNamespace }}:sandbox-deployer"
+  validations:
+    - expression: >-
+        (request.resource.resource == "namespaces" ? request.name : request.namespace)
+        .startsWith("{{ .Values.sandboxPrefix }}")
+      message: the sandbox deployer may only change namespaces that start with "{{ .Values.sandboxPrefix }}"
+    - expression: >-
+        request.resource.resource != "namespaces" || request.operation == "DELETE" ||
+        (has(object.metadata.labels) &&
+        "pod-security.kubernetes.io/enforce" in object.metadata.labels &&
+        object.metadata.labels["pod-security.kubernetes.io/enforce"] == "restricted")
+      message: sandbox namespaces must enforce the "restricted" pod security level
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: sandbox-deployer-scope
+spec:
+  policyName: sandbox-deployer-scope
+  validationActions: [Deny]
