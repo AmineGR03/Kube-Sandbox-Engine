@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" aria-labelledby="t d" font-family="'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+<title id="t">From pull request to cleanup</title><desc id="d">Open a pull request, test, build, scan, deploy, verify and review. A new commit goes back to the tests. Merging or closing deletes the sandbox. A planned operator will add repair, sleep and expiry.</desc>
+<defs>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b6b57"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b03a22"/></marker>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4f645f"/></marker>
+</defs><rect width="960" height="450" rx="14" fill="#f5f8f7"/>
+<rect x="14" y="14" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="41" cy="39" r="13" fill="#0b6b57"/>
+<text x="41" y="44.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="62" y="44.5" font-size="17" fill="#17302b" font-weight="700">Open</text>
+<text x="30" y="74" font-size="15" fill="#4f645f">A developer opens a</text>
+<text x="30" y="94" font-size="15" fill="#4f645f">pull request</text>
+<rect x="254" y="14" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="281" cy="39" r="13" fill="#0b6b57"/>
+<text x="281" y="44.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="302" y="44.5" font-size="17" fill="#17302b" font-weight="700">Test</text>
+<text x="270" y="74" font-size="15" fill="#4f645f">Jenkins runs the tests</text>
+<text x="270" y="94" font-size="15" fill="#4f645f">on a real database</text>
+<rect x="494" y="14" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="521" cy="39" r="13" fill="#0b6b57"/>
+<text x="521" y="44.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="542" y="44.5" font-size="17" fill="#17302b" font-weight="700">Build</text>
+<text x="510" y="74" font-size="15" fill="#4f645f">BuildKit creates the</text>
+<text x="510" y="94" font-size="15" fill="#4f645f">container image</text>
+<rect x="734" y="14" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="761" cy="39" r="13" fill="#0b6b57"/>
+<text x="761" y="44.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="782" y="44.5" font-size="17" fill="#17302b" font-weight="700">Scan</text>
+<text x="750" y="74" font-size="15" fill="#4f645f">Trivy blocks critical</text>
+<text x="750" y="94" font-size="15" fill="#4f645f">vulnerabilities</text>
+<rect x="734" y="176" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="761" cy="201" r="13" fill="#0b6b57"/>
+<text x="761" y="206.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<text x="782" y="206.5" font-size="17" fill="#17302b" font-weight="700">Deploy</text>
+<text x="750" y="236" font-size="15" fill="#4f645f">Helm creates the app,</text>
+<text x="750" y="256" font-size="15" fill="#4f645f">its database and URL</text>
+<rect x="494" y="176" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="521" cy="201" r="13" fill="#0b6b57"/>
+<text x="521" y="206.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">6</text>
+<text x="542" y="206.5" font-size="17" fill="#17302b" font-weight="700">Verify</text>
+<text x="510" y="236" font-size="15" fill="#4f645f">The URL must serve</text>
+<text x="510" y="256" font-size="15" fill="#4f645f">the new commit</text>
+<rect x="254" y="176" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="281" cy="201" r="13" fill="#0b6b57"/>
+<text x="281" y="206.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">7</text>
+<text x="302" y="206.5" font-size="17" fill="#17302b" font-weight="700">Review</text>
+<text x="270" y="236" font-size="15" fill="#4f645f">People try the change</text>
+<text x="270" y="256" font-size="15" fill="#4f645f">in their browser</text>
+<rect x="254" y="338" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="281" cy="363" r="13" fill="#0b6b57"/>
+<text x="281" y="368.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">8</text>
+<text x="302" y="368.5" font-size="17" fill="#17302b" font-weight="700">Merge or close</text>
+<text x="270" y="398" font-size="15" fill="#4f645f">The pull request</text>
+<text x="270" y="418" font-size="15" fill="#4f645f">is finished</text>
+<rect x="494" y="338" width="212" height="98" rx="10" fill="#fff" stroke="#c3d1cc" stroke-width="1.5"/>
+<circle cx="521" cy="363" r="13" fill="#0b6b57"/>
+<text x="521" y="368.5" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">9</text>
+<text x="542" y="368.5" font-size="17" fill="#17302b" font-weight="700">Clean up</text>
+<text x="510" y="398" font-size="15" fill="#4f645f">The sandbox and its</text>
+<text x="510" y="418" font-size="15" fill="#4f645f">data are deleted</text>
+<rect x="734" y="338" width="212" height="98" rx="10" fill="none" stroke="#4f645f" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="750" y="368" font-size="16" fill="#4f645f" font-weight="700">Planned: operator</text>
+<text x="750" y="398" font-size="15" fill="#4f645f">Repairs, sleeps when</text>
+<text x="750" y="418" font-size="15" fill="#4f645f">idle, expires on time</text>
+<path d="M226 63.0H251" fill="none" stroke="#0b6b57" stroke-width="2.25" marker-end="url(#g)"/>
+<path d="M466 63.0H491" fill="none" stroke="#0b6b57" stroke-width="2.25" marker-end="url(#g)"/>
+<path d="M706 63.0H731" fill="none" stroke="#0b6b57" stroke-width="2.25" marker-end="url(#g)"/>
+<path d="M840.0 112V173" fill="none" stroke="#0b6b57" stroke-width="2.25" marker-end="url(#g)"/>
+<path d="M734 225.0H709" fill="none" stroke="#0b6b57" stroke-width="2.25" marker-end="url(#g)"/>
+<path d="M494 225.0H469" fill="none" stroke="#0b6b57" stroke-width="2.25" marker-end="url(#g)"/>
+<path d="M360.0 176V115" fill="none" stroke="#4f645f" stroke-width="2.25" stroke-dasharray="6 5" marker-end="url(#k)"/>
+<text x="374.0" y="149" font-size="15" fill="#4f645f">New commit: back to the tests</text>
+<path d="M360.0 274V335" fill="none" stroke="#0b6b57" stroke-width="2.25" marker-end="url(#g)"/>
+<text x="374.0" y="311" font-size="15" fill="#4f645f">Change accepted or dropped</text>
+<path d="M466 387.0H491" fill="none" stroke="#0b6b57" stroke-width="2.25" marker-end="url(#g)"/>
+<text x="18" y="206.5" font-size="17" fill="#0b6b57" font-weight="700">A live copy to try</text>
+<text x="18" y="236" font-size="15" fill="#4f645f">It is updated by each new</text>
+<text x="18" y="256" font-size="15" fill="#4f645f">commit and keeps its data.</text>
+<text x="18" y="368.5" font-size="17" fill="#0b6b57" font-weight="700">Nothing left running</text>
+<text x="18" y="398" font-size="15" fill="#4f645f">Resources go back to</text>
+<text x="18" y="418" font-size="15" fill="#4f645f">the cluster.</text>
+</svg>
