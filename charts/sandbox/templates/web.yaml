@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels:
+    {{- include "sandbox.labels" (dict "root" $ "component" "web") | nindent 4 }}
+spec:
+  selector:
+    {{- include "sandbox.selector" (dict "root" $ "component" "web") | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    {{- include "sandbox.labels" (dict "root" $ "component" "web") | nindent 4 }}
+spec:
+  replicas: {{ .Values.app.replicas }}
+  revisionHistoryLimit: 2
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0    # reviewers keep the old version until the new one is ready
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "sandbox.selector" (dict "root" $ "component" "web") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "sandbox.labels" (dict "root" $ "component" "web") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "{{ .Values.app.image.repository }}:{{ required "app.image.tag is required: pass --set app.image.tag=<commit>" .Values.app.image.tag }}"
+          imagePullPolicy: {{ .Values.app.image.pullPolicy }}
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: {{ .Values.app.springProfile | quote }}
+            - name: APP_ENVIRONMENT
+              value: {{ .Release.Name | quote }}
+            - name: DB_URL
+              value: jdbc:postgresql://db:5432/app
+            - name: DB_USER
+              value: app
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: password
+          ports:
+            - name: http
+              containerPort: {{ .Values.app.port }}
+          startupProbe:    # up to 2 minutes to start before liveness checks begin
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          lifecycle:
+            preStop:       # lets the ingress controller stop sending traffic first
+              sleep: {seconds: 5}
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+          securityContext:
+            {{- include "sandbox.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  labels:
+    {{- include "sandbox.labels" (dict "root" $ "component" "web") | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ include "sandbox.host" . }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  name: http

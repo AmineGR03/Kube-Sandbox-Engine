@@ -11,6 +11,9 @@ spring:
       ddl-auto: validate   # Flyway owns the schema
   flyway:
     locations: classpath:db/migration
+    # A new sandbox starts the app and its database together: wait instead of crashing.
+    connect-retries: 30
+    connect-retries-interval: 2s
 server:
   shutdown: graceful
 management:

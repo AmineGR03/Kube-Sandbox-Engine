@@ -1,0 +1,40 @@
+# The release name is the sandbox name: "helm install pr-42" is served at pr-42.<baseDomain>.
+# Install each sandbox in a namespace of its own: the limits and network rules cover the
+# whole namespace.
+baseDomain: sandbox.localhost
+
+app:
+  image:
+    repository: clinic-booking
+    tag: ""            # required: the commit being reviewed
+    pullPolicy: IfNotPresent
+  port: 8080
+  replicas: 1
+  springProfile: demo  # loads the sample data
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 512Mi}
+
+database:
+  image: postgres:18-alpine
+  storage: 256Mi
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+
+# Ceiling for the whole namespace. It leaves room for a second app pod during an update.
+quota:
+  pods: "4"
+  requests.cpu: 500m
+  requests.memory: 1Gi
+  limits.cpu: "3"
+  limits.memory: 1536Mi
+  persistentvolumeclaims: "1"
+  requests.storage: 512Mi
+  services.nodeports: "0"
+  services.loadbalancers: "0"
+
+# Where the ingress controller runs. Nothing else outside the sandbox may reach the app.
+ingress:
+  className: traefik
+  controllerNamespace: traefik

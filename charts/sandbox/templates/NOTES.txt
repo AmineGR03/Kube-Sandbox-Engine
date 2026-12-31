@@ -1,0 +1,3 @@
+Sandbox "{{ .Release.Name }}" runs {{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}
+
+  http://{{ include "sandbox.host" . }}

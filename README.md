@@ -30,7 +30,7 @@ The project is under construction. The steps above describe the finished engine.
 |---|---|
 | Demo application | Available |
 | Kubernetes cluster and ingress, built with Terraform | Available |
-| Sandbox packaged as a Helm chart | In progress |
+| Sandbox packaged as a Helm chart, deployed by hand | Available |
 | Jenkins pipeline triggered by pull requests | Planned |
 | Kubernetes operator in Java: creation, self-repair, sleep, expiry | Planned |
 | Monitoring and dashboard | Planned |
@@ -41,12 +41,13 @@ The project is under construction. The steps above describe the finished engine.
 demo-app/         Clinic booking app used to demonstrate sandboxes (Java 21, Spring Boot, PostgreSQL)
 infra/cluster/    Terraform: 3-node Kubernetes cluster (kind)
 infra/platform/   Terraform: what runs on the cluster (Traefik ingress controller)
+charts/sandbox/   Helm chart: one complete sandbox
 scripts/          Create or delete everything
 ```
 
 ## Getting started
 
-You need Docker, Terraform, kubectl, Java 21 and Maven. Port 80 must be free.
+You need Docker, Terraform, kubectl, Helm, kind, Java 21 and Maven. Port 80 must be free.
 
 Create the cluster and install the platform:
 
@@ -72,7 +73,65 @@ Delete the cluster and everything in it:
 .\scripts\down.ps1
 ```
 
+## Deploy a sandbox
+
+Point `kubectl` and `helm` at the project's cluster:
+
+```powershell
+$env:KUBECONFIG = "$PWD\.kube\config"
+```
+
+Build the application image, tagged with the current commit, and load it into the cluster:
+
+```powershell
+$tag = git rev-parse --short HEAD
+docker build --build-arg GIT_COMMIT=$tag -t clinic-booking:$tag demo-app
+kind load docker-image clinic-booking:$tag --name kube-sandbox
+```
+
+Create a namespace that refuses privileged pods, then install the sandbox in it:
+
+```powershell
+kubectl create namespace sandbox-pr-1
+kubectl label namespace sandbox-pr-1 pod-security.kubernetes.io/enforce=restricted
+helm upgrade --install pr-1 charts/sandbox -n sandbox-pr-1 --set app.image.tag=$tag --wait
+```
+
+Open <http://pr-1.sandbox.localhost>. To update the sandbox, build a new image and run the last
+command again.
+
+Put it to sleep, keeping its data. Use `--replicas=1` to wake it:
+
+```powershell
+kubectl -n sandbox-pr-1 scale deploy/web sts/db --replicas=0
+```
+
+Delete it with all its data:
+
+```powershell
+kubectl delete namespace sandbox-pr-1
+```
+
+### What a sandbox contains
+
+| Part | Purpose |
+|---|---|
+| Deployment, Service, Ingress | The application and its URL |
+| StatefulSet and volume | A private PostgreSQL database |
+| Secret | A random database password, kept across updates |
+| NetworkPolicy | Allows only ingress controller to app, app to database, and DNS |
+| ResourceQuota | Caps CPU, memory, storage and pods for the whole sandbox |
+
 ## Design decisions
+
+**One namespace per sandbox.** Limits, network rules and security level all apply to a namespace,
+and deleting it removes everything at once.
+
+**Sandboxes have no internet access.** They run code that has not been reviewed yet, so everything
+is blocked first and only the required paths are opened.
+
+**The app waits for its database.** Both start together, so the app retries its first connection
+instead of crashing.
 
 **The database prevents double booking, not the application.** Checking that a slot is free and
 then inserting leaves a gap where two requests both pass. A `UNIQUE` constraint has no gap, even
