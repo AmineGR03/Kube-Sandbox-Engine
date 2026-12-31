@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clinic booking</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<p class="build">Environment <strong th:text="${environment}">local</strong>, commit <code th:text="${commit}">unknown</code></p>
+<main>
+    <h1>Book an appointment</h1>
+
+    <p class="message ok" role="status" th:if="${reference}">
+        Your appointment is booked. Keep this reference to cancel it: <code th:text="${reference}"></code>
+    </p>
+    <p class="message ok" role="status" th:if="${notice}" th:text="${notice}"></p>
+    <p class="message error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+    <p th:if="${#lists.isEmpty(slots)}">No upcoming slots.</p>
+
+    <form method="post" action="/book" th:unless="${#lists.isEmpty(slots)}">
+        <fieldset>
+            <legend>Choose a slot</legend>
+            <div class="slots">
+                <label class="slot" th:each="slot : ${slots}" th:classappend="${slot.booked} ? 'booked'">
+                    <input type="radio" name="slotId" required th:value="${slot.id}" th:disabled="${slot.booked}">
+                    <span>
+                        <strong th:text="${#temporals.format(slot.startsAt, 'EEE d MMM, HH:mm')}"></strong>
+                        <span th:text="${slot.doctor}"></span>
+                        <small th:text="${slot.booked} ? 'Booked' : ${slot.specialty}"></small>
+                    </span>
+                </label>
+            </div>
+        </fieldset>
+        <label class="field">Your name <input name="patientName" required maxlength="100" autocomplete="name"></label>
+        <label class="field">Reason (optional) <input name="reason" maxlength="255"></label>
+        <button>Book appointment</button>
+    </form>
+
+    <h2>Cancel an appointment</h2>
+    <form method="post" action="/cancel">
+        <label class="field">Reference <input name="reference" required autocomplete="off"></label>
+        <button class="secondary">Cancel appointment</button>
+    </form>
+</main>
+</body>
+</html>

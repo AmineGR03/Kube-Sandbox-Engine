@@ -1,0 +1,12 @@
+target/
+.idea/
+.vscode/
+*.iml
+.env
+# Terraform: state can hold credentials
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+# Generated cluster credentials
+.kube/

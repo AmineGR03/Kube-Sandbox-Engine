@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: clinic-booking
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/clinic}
+    username: ${DB_USER:clinic}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema
+  flyway:
+    locations: classpath:db/migration
+server:
+  shutdown: graceful
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# Shown in the page banner, so a reviewer knows which build is open.
+app:
+  environment: ${APP_ENVIRONMENT:local}
+  commit: ${APP_COMMIT:unknown}
+---
+# "demo" profile: adds sample data. Used by sandbox environments, never by production.
+spring:
+  config:
+    activate:
+      on-profile: demo
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo

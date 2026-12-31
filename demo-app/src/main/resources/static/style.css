@@ -1,0 +1,24 @@
+:root { --ink: #17302b; --muted: #5a6f6a; --line: #cfdad6; --accent: #0b6b57; --bg: #f5f8f7; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+.build { margin: 0; padding: .5rem 1rem; background: var(--ink); color: #fff; font-size: .875rem; }
+main { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+h1 { margin: 0 0 1.5rem; }
+h2 { margin: 3rem 0 1rem; font-size: 1.25rem; }
+fieldset { border: 0; margin: 0 0 1.5rem; padding: 0; }
+legend { margin-bottom: .75rem; font-weight: 600; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; }
+.slot { display: flex; gap: .75rem; align-items: flex-start; padding: .875rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.slot:has(:checked) { border-color: var(--accent); outline: 1px solid var(--accent); }
+.slot.booked { background: transparent; color: var(--muted); cursor: not-allowed; }
+.slot span span, .slot small { display: block; }
+.slot small { color: var(--muted); }
+input[type=radio] { margin-top: .35rem; accent-color: var(--accent); }
+.field { display: block; max-width: 26rem; margin-bottom: 1rem; font-weight: 600; }
+.field input { display: block; width: 100%; margin-top: .25rem; padding: .625rem; font: inherit; border: 1px solid #8fa39d; border-radius: 6px; }
+button { padding: .625rem 1.25rem; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
+button.secondary { color: var(--accent); background: transparent; }
+:focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+.message { padding: .75rem 1rem; border-radius: 6px; overflow-wrap: anywhere; }
+.ok { background: #d9efe7; }
+.error { background: #fbe1dc; color: #7a1f10; }

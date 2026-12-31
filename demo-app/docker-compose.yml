@@ -1,0 +1,36 @@
+# Local run of the demo app: docker compose up --build
+name: kube-sandbox-demo
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: clinic
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: local-only
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U clinic -d clinic"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-dev}
+    image: clinic-booking:dev
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      APP_ENVIRONMENT: docker-compose
+      DB_URL: jdbc:postgresql://db:5432/clinic
+      DB_USER: clinic
+      DB_PASSWORD: local-only
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
