@@ -37,8 +37,8 @@ pipeline {
                           -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.labels.kube-sandbox/pull-request}{"\\n"}{end}' |
                         while read -r namespace number; do
                           # Delete only on a clear "closed". No answer from GitHub means keep.
-                          state=$(curl -sf "$@" "https://api.github.com/repos/$GITHUB_REPOSITORY/pulls/$number" | jq -r .state) || state=unknown
-                          echo "$namespace: pull request $number is $state"
+                          state=$(curl -sf "$@" "https://api.github.com/repos/$GITHUB_REPOSITORY/pulls/$number" | jq -r .state)
+                          echo "$namespace: pull request $number is ${state:-unknown}"
                           if [ "$state" = closed ]; then
                             kubectl delete namespace "$namespace" --wait=false
                           fi
